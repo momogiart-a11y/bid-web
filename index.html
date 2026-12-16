@@ -5,13 +5,14 @@
 <meta name="robots" content="noindex">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Pencari bidding Live2D</title>
-<meta name="claude:search" content="Alat sederhana untuk menyusun pencarian X (Twitter) yang menemukan klien sedang mencari artist atau rigger Live2D, PNGtuber, dan aset stream. Pilih item, bahasa, rentang waktu dan filter, lalu buka hasilnya di tab Terbaru X, atau salin perintah untuk menambahkan query itu ke bot Telegram lewat Claude Code. Tampilan cerah merah muda dan tinta gelap dengan chip yang bisa diklik, mirip query builder atau saved search.">
+<meta name="claude:search" content="Alat sederhana untuk menyusun pencarian X (Twitter) yang menemukan klien sedang mencari artist atau rigger Live2D, PNGtuber, dan aset stream. Menampilkan daftar bidding terbaru yang ditemukan bot, plus alat untuk memilih item, bahasa, rentang waktu dan filter, lalu buka hasilnya di tab Terbaru X, atau salin perintah untuk menambahkan query itu ke bot Telegram lewat Claude Code. Tampilan cerah merah muda dan tinta gelap dengan chip yang bisa diklik, mirip query builder atau saved search.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#fff,#160f1a);--ink:light-dark(#1c1420,#f6eef8);--mut:light-dark(#6b5f70,#b3a6b8);--pink:light-dark(#ff4f8b,#ff6b9d);--pk2:light-dark(#ffe1ec,#3a1726);--mint:light-dark(#00a884,#3ddbb2);--line:light-dark(#eadfe6,#33263a);--card:light-dark(#fff7fa,#201627)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Lexend,system-ui,sans-serif;overflow-x:clip}
 h1,h2{line-height:1.08;margin:0}button,input,select{font:inherit;color:inherit}
 .wrap{max-width:1240px;margin:0 auto;padding:0 18px}
@@ -30,6 +31,34 @@ header p{margin:6px 0 0;max-width:60ch;opacity:.95}
   <div><h1>Pencari bidding Live2D &amp; PNGtuber</h1>
   <p>Cari klien di X yang lagi nyari artist, rigger, atau aset stream. Pilih filter, lalu buka hasilnya di tab Terbaru.</p></div>
 </div></header>
+
+<style>
+.feed{background:var(--card);border-bottom:2px solid var(--line)}
+.feed .wrap{padding-block:22px}
+.fh{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:baseline;justify-content:space-between;margin-bottom:12px}
+.feed .fh h2{font-size:clamp(24px,3.5vw,32px);font-weight:800;color:var(--ink);margin:0}
+.fmeta{font-size:14px;color:var(--mut);margin:0}
+.ftools{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:12px}
+.card{background:var(--bg);border:2px solid var(--line);border-radius:16px;padding:14px 16px;display:grid;gap:8px;align-content:start}
+.card.new{border-color:var(--pink)}
+.card .top{display:flex;justify-content:space-between;gap:8px;font-size:13px;color:var(--mut)}
+.card .u{font-weight:600;color:var(--ink);overflow-wrap:anywhere}
+.card p{margin:0;font-size:15px;white-space:pre-wrap;overflow-wrap:anywhere}
+.tag{justify-self:start;font-size:12px;padding:2px 10px;border-radius:999px;background:var(--pk2);color:var(--ink)}
+.card a{color:var(--pink);font-weight:600;text-decoration:none;min-height:44px;display:inline-flex;align-items:center}
+.more{margin-top:14px}
+</style>
+<section class="feed"><div class="wrap">
+  <div class="fh"><h2>Bidding terbaru</h2><p class="fmeta" id="fmeta">Memuat…</p></div>
+  <div class="ftools">
+    <input id="fq" placeholder="Saring kata, mis. budget, emotes" style="flex:1 1 220px">
+    <select id="fsrc" aria-label="Query"><option value="">Semua query</option></select>
+    <button class="btn" id="fref" type="button">Muat ulang</button>
+  </div>
+  <div class="cards" id="cards"></div>
+  <button class="btn more" id="fmore" type="button" hidden>Tampilkan lebih banyak</button>
+</div></section>
 
 <style>
 main .wrap{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:24px;padding-block:24px 40px}
@@ -126,6 +155,53 @@ aside{position:relative}
 </div></aside>
 </div></main>
 
+<script>
+{
+const $=id=>document.getElementById(id);
+let all=[],shown=24,seen=0;
+const SEEN='bidfinder.seen.v1';
+try{seen=+localStorage.getItem(SEEN)||0}catch(e){}
+const ago=s=>{const m=Math.round((Date.now()-new Date(s))/60000);if(isNaN(m))return'';if(m<1)return'baru saja';if(m<60)return m+' mnt lalu';const h=Math.round(m/60);if(h<48)return h+' jam lalu';return Math.round(h/24)+' hari lalu'};
+function render(){
+  const q=$('fq').value.trim().toLowerCase(),src=$('fsrc').value;
+  const f=all.filter(x=>(!src||x.query===src)&&(!q||((x.text||'')+' '+(x.user||'')).toLowerCase().includes(q)));
+  const box=$('cards');box.innerHTML='';
+  f.slice(0,shown).forEach(x=>{
+    const c=document.createElement('article');c.className='card'+(seen&&new Date(x.created_at)>seen?' new':'');
+    const top=document.createElement('div');top.className='top';
+    const u=document.createElement('span');u.className='u';u.textContent='@'+(x.user||'?');
+    const t=document.createElement('span');t.textContent=ago(x.created_at);top.append(u,t);
+    const p=document.createElement('p');p.textContent=x.text||'';
+    c.append(top,p);
+    if(x.query){const g=document.createElement('span');g.className='tag';g.textContent=x.query;c.append(g)}
+    const a=document.createElement('a');a.href=/^https:\/\/(x|twitter)\.com\//.test(x.url||'')?x.url:'#';a.target='_blank';a.rel='noopener';a.textContent='Buka di X →';c.append(a);
+    box.appendChild(c)});
+  if(!f.length){const p=document.createElement('p');p.className='fmeta';p.textContent=all.length?'Tidak ada yang cocok dengan saringan.':'Belum ada bidding yang masuk.';box.appendChild(p)}
+  $('fmore').hidden=f.length<=shown;
+}
+async function load(){
+  $('fmeta').textContent='Memuat…';
+  try{
+    const r=await fetch('data/results.json?t='+Date.now());if(!r.ok)throw 0;const d=await r.json();
+    all=(d.items||[]).sort((a,b)=>new Date(b.created_at)-new Date(a.created_at));
+    const s=$('fsrc'),cur=s.value;s.length=1;
+    [...new Set(all.map(x=>x.query).filter(Boolean))].forEach(q=>{const o=document.createElement('option');o.value=q;o.textContent=q;s.appendChild(o)});s.value=cur;
+    const n=seen?all.filter(x=>new Date(x.created_at)>seen).length:0;
+    $('fmeta').textContent=all.length+' postingan · bot terakhir cek '+(d.updated_at?ago(d.updated_at):'belum pernah')+(n?' · '+n+' baru sejak kunjungan terakhir':'');
+    render();
+    try{localStorage.setItem(SEEN,Date.now())}catch(e){}
+  }catch(e){
+    $('fmeta').textContent='Feed belum tersedia';
+    const box=$('cards');box.innerHTML='';const p=document.createElement('p');p.className='fmeta';
+    p.textContent='Daftar bidding dari bot muncul di sini setelah bot mulai mengirim data (hanya di bid.momogiart.com).';box.appendChild(p);
+  }
+}
+$('fq').addEventListener('input',()=>{shown=24;render()});
+$('fsrc').addEventListener('change',()=>{shown=24;render()});
+$('fref').onclick=load;$('fmore').onclick=()=>{shown+=24;render()};
+load();setInterval(load,300000);
+}
+</script>
 <script>
 {
 const ITEMS=[
