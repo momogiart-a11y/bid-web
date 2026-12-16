@@ -22,14 +22,47 @@ h1,h2{line-height:1.08;margin:0}button,input,select{font:inherit;color:inherit}
 <body>
 
 <style>
+#gate{min-height:100vh;display:grid;place-items:center;background:var(--pink);padding:24px 16px}
+.gbox{background:var(--bg);color:var(--ink);border-radius:24px;padding:28px 24px;width:min(100%,420px);display:grid;gap:14px;box-shadow:0 20px 60px rgba(0,0,0,.18)}
+.gbox h1{font-size:clamp(28px,6vw,34px);font-weight:800}
+.gstep{display:grid;gap:14px}
+.gbox p{margin:0;color:var(--mut)}
+.gbox label{display:grid;gap:6px;font-size:14px;color:var(--mut)}
+.gbox .btn{width:100%}
+.gmsg{font-size:14px;color:var(--mut);margin:0;min-height:1.2em}
+.gmsg.err{color:var(--pink);font-weight:600}
+.link{background:none;border:0;color:var(--pink);font-weight:600;cursor:pointer;padding:8px 0;min-height:44px;justify-self:start}
+.btn:disabled{opacity:.6;cursor:wait}
+</style>
+<section id="gate"><div class="gbox">
+  <h1>Pencari bidding</h1>
+  <form id="fEmail" class="gstep">
+    <p>Masukkan email kamu. Kalau sudah disetujui, kami kirim kode angka untuk masuk. Tanpa password.</p>
+    <label>Email<input id="gEmail" type="email" autocomplete="email" required placeholder="nama@email.com"></label>
+    <button class="btn go" id="gSend" type="submit">Kirim kode ke emailku</button>
+  </form>
+  <form id="fCode" class="gstep" hidden>
+    <p id="gSent"></p>
+    <label>Kode dari email<input id="gCode" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6,10}" maxlength="10" required placeholder="123456"></label>
+    <button class="btn go" id="gVerify" type="submit">Masuk</button>
+    <button class="link" id="gBack" type="button">Ganti email</button>
+  </form>
+  <p class="gmsg" id="gMsg" role="status"></p>
+</div></section>
+
+<div id="app" hidden>
+<style>
 header{background:var(--pink);color:#fff}
 header .wrap{padding-block:28px 24px;display:flex;flex-wrap:wrap;gap:12px 24px;align-items:end;justify-content:space-between}
 header h1{font-size:clamp(30px,5vw,48px);font-weight:800}
 header p{margin:6px 0 0;max-width:60ch;opacity:.95}
+.me{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;font-size:14px}
+.btn.light{border-color:#fff;color:#fff}
 </style>
 <header><div class="wrap">
   <div><h1>Pencari bidding Live2D &amp; PNGtuber</h1>
   <p>Bidding terbaru yang ditemukan bot, dipilah per kategori. Di bawahnya ada penyusun query untuk mencari sendiri di X.</p></div>
+  <div class="me"><span id="meEmail"></span><button class="btn light" id="logout" type="button">Keluar</button></div>
 </div></header>
 
 <style>
@@ -58,6 +91,24 @@ header p{margin:6px 0 0;max-width:60ch;opacity:.95}
   <div id="bids"></div>
   <button class="btn" id="more" type="button" hidden>Tampilkan lebih banyak</button>
 </div></section>
+
+<style>
+#admin .wrap{padding-block:8px}
+.adm{border:2px solid var(--pink);border-radius:18px;padding:16px;display:grid;gap:14px}
+#admin .adm h2{font-size:20px;font-weight:800;color:var(--ink);margin:0}
+.sub{font-size:15px;color:var(--mut);margin:0 0 6px;font-weight:600}
+.mlist{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.mlist li{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;border-top:1px solid var(--line);padding-top:8px;overflow-wrap:anywhere}
+.mlist .ma{display:flex;gap:6px;flex-wrap:wrap}
+.mlist .btn{flex:none;padding:8px 14px}
+.mlist .empty{color:var(--mut);font-size:14px;border:0}
+</style>
+<section id="admin" hidden><div class="wrap"><div class="adm">
+  <h2>Panel admin: akses anggota</h2>
+  <div><h3 class="sub">Daftar tunggu</h3><ul class="mlist" id="pend"></ul></div>
+  <div><h3 class="sub">Anggota aktif</h3><ul class="mlist" id="aktif"></ul></div>
+  <div><h3 class="sub">Ditolak / dicabut</h3><ul class="mlist" id="tolak"></ul></div>
+</div></div></section>
 
 <style>
 main .wrap{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:24px;padding-block:24px 40px}
@@ -153,7 +204,10 @@ aside{position:relative}
   <p class="tip">Tips: X kadang memotong query yang terlalu panjang. Kalau hasilnya kosong, kurangi item atau tanda yang dipilih, atau pecah jadi beberapa pencarian tersimpan.</p>
 </div></aside>
 </div></main>
+</div>
 
+<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
 <script>
 {
 const ITEMS=[
@@ -235,10 +289,15 @@ build();drawSaved();
 const CATS=['Live2D','PNGtuber','VTuber model','Rigging','Emotes & badges','Overlay & stream assets','Chibi','Logo','Reference sheet','Lainnya'];
 const KEY='bidfinder.cats.v1';
 const $=id=>document.getElementById(id);
-let picked=new Set(),rows=[],shown=30,loaded=false;
+const msg=(t,err)=>{$('gMsg').textContent=t||'';$('gMsg').className='gmsg'+(err?' err':'')};
+let picked=new Set(),rows=[],shown=30,loaded=false,me=null,email='';
 try{picked=new Set(JSON.parse(localStorage.getItem(KEY))||[])}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify([...picked]))}catch(e){}};
 const ago=s=>{const t=Date.parse(s);if(!t)return '';const m=Math.max(0,Math.round((Date.now()-t)/60000));if(m<60)return m+' menit lalu';const h=Math.round(m/60);if(h<48)return h+' jam lalu';return Math.round(h/24)+' hari lalu'};
+const cfg=window.BID_CFG||{};
+const sb=(window.supabase&&cfg.url&&cfg.key)?window.supabase.createClient(cfg.url,cfg.key,{auth:{persistSession:true,autoRefreshToken:true}}):null;
+if(!sb){msg('Sistem login belum diatur atau gagal dimuat. Muat ulang halaman.',1);$('gSend').disabled=true}
+
 function drawCats(){const el=$('cats');el.innerHTML='';
   const mk=(lab,on,fn,n)=>{const b=document.createElement('button');b.type='button';b.className='chip';b.setAttribute('aria-pressed',on);b.textContent=lab;if(n!=null){const c=document.createElement('span');c.className='cnt';c.textContent=n;b.appendChild(c)}b.onclick=fn;el.appendChild(b)};
   mk('Semua',picked.size===0,()=>{picked.clear();save();shown=30;drawCats();draw()},rows.length);
@@ -261,15 +320,58 @@ function draw(){const el=$('bids');el.innerHTML='';
   $('more').hidden=list.length<=shown;
 }
 async function load(){
-  try{
-    const r=await fetch('data/results.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)throw 0;const d=await r.json();
-    rows=(Array.isArray(d.items)?d.items:[]).map(x=>({username:String(x.username||x.user||'?'),text:String(x.text||''),url:String(x.url||''),created_at:String(x.created_at||''),categories:Array.isArray(x.categories)&&x.categories.length?x.categories.map(String):['Lainnya']})).sort((a,b)=>(Date.parse(b.created_at)||0)-(Date.parse(a.created_at)||0));
-    $('stamp').textContent=rows.length+' bidding · bot terakhir cek '+(d.updated_at?ago(d.updated_at):'belum pernah');
-  }catch(e){rows=[];$('stamp').textContent='Menunggu data pertama dari bot'}
+  if(!me)return;
+  const [b,st]=await Promise.all([
+    sb.from('bids').select('url,username,text,created_at,categories').order('created_at',{ascending:false}).limit(300),
+    sb.from('bot_status').select('updated_at').eq('id',1).maybeSingle()]);
+  if(b.error){$('stamp').textContent='Gagal memuat data, coba muat ulang.';loaded=true;draw();return}
+  rows=(b.data||[]).map(x=>({username:String(x.username||'?'),text:String(x.text||''),url:String(x.url||''),created_at:String(x.created_at||''),categories:Array.isArray(x.categories)&&x.categories.length?x.categories.map(String):['Lainnya']}));
+  const up=st.data&&st.data.updated_at;
+  $('stamp').textContent=rows.length+' bidding · bot terakhir cek '+(up?ago(up):'belum pernah');
   loaded=true;drawCats();draw();
 }
+async function loadMembers(){
+  const {data,error}=await sb.from('members').select('email,status,is_admin,requested_at').order('requested_at',{ascending:false});
+  if(error)return;
+  const set=async(em,status)=>{await sb.from('members').update({status,decided_at:new Date().toISOString()}).eq('email',em);loadMembers()};
+  const item=(m,btns)=>{const l=document.createElement('li');const s=document.createElement('span');s.textContent=m.email+(m.is_admin?' (admin)':'');
+    const a=document.createElement('div');a.className='ma';btns.forEach(([t,fn,cls])=>{const b=document.createElement('button');b.type='button';b.className='btn'+(cls?' '+cls:'');b.textContent=t;b.onclick=async()=>{b.disabled=true;await fn()};a.appendChild(b)});
+    l.append(s,a);return l};
+  const fill=(id,list,mk,empty)=>{const u=$(id);u.innerHTML='';if(!list.length){const l=document.createElement('li');l.className='empty';l.textContent=empty;u.appendChild(l)}list.forEach(m=>u.appendChild(mk(m)))};
+  fill('pend',data.filter(m=>m.status==='pending'),m=>item(m,[['Setujui',()=>set(m.email,'approved'),'go'],['Tolak',()=>set(m.email,'rejected')]]),'Tidak ada yang menunggu.');
+  fill('aktif',data.filter(m=>m.status==='approved'),m=>item(m,m.is_admin?[]:[['Cabut akses',()=>set(m.email,'rejected')]]),'Belum ada anggota.');
+  fill('tolak',data.filter(m=>m.status==='rejected'),m=>item(m,[['Setujui',()=>set(m.email,'approved')]]),'Kosong.');
+}
+function showGate(){$('app').hidden=true;$('gate').hidden=false;$('fEmail').hidden=false;$('fCode').hidden=true}
+async function enter(session){
+  const em=String(session.user.email||'').toLowerCase();
+  const {data,error}=await sb.from('members').select('email,status,is_admin').eq('email',em).maybeSingle();
+  if(error||!data||data.status!=='approved'){await sb.auth.signOut();showGate();msg(data&&data.status==='pending'?'Email kamu masih menunggu persetujuan admin.':'Email ini belum punya akses.',1);return}
+  me=data;$('meEmail').textContent=em;$('gate').hidden=true;$('app').hidden=false;
+  load();if(me.is_admin){$('admin').hidden=false;loadMembers()}
+}
+$('fEmail').addEventListener('submit',async e=>{e.preventDefault();if(!sb)return;
+  email=$('gEmail').value.trim().toLowerCase();const b=$('gSend');b.disabled=true;msg('Memeriksa email…');
+  try{
+    const {data:s,error}=await sb.rpc('request_access',{p_email:email});if(error)throw error;
+    if(s==='invalid')msg('Format email belum benar.',1);
+    else if(s==='pending')msg('Email kamu sudah masuk daftar tunggu. Kamu bisa masuk setelah admin menyetujui.');
+    else if(s==='rejected')msg('Email ini belum diberi akses.',1);
+    else{
+      const {error:e2}=await sb.auth.signInWithOtp({email,options:{shouldCreateUser:true}});if(e2)throw e2;
+      $('fEmail').hidden=true;$('fCode').hidden=false;$('gSent').textContent='Kode sudah dikirim ke '+email+'. Cek inbox atau folder spam.';msg('');$('gCode').value='';$('gCode').focus();
+    }
+  }catch(err){msg(/rate|limit|second/i.test(String(err&&err.message))?'Terlalu sering minta kode. Tunggu sebentar lalu coba lagi.':'Gagal mengirim, coba lagi sebentar.',1)}
+  b.disabled=false});
+$('fCode').addEventListener('submit',async e=>{e.preventDefault();const b=$('gVerify');b.disabled=true;msg('Memeriksa kode…');
+  const {data,error}=await sb.auth.verifyOtp({email,token:$('gCode').value.trim(),type:'email'});b.disabled=false;
+  if(error||!data.session){msg('Kode salah atau sudah kedaluwarsa.',1);return}msg('');enter(data.session)});
+$('gBack').onclick=()=>{$('fCode').hidden=true;$('fEmail').hidden=false;msg('')};
+$('logout').onclick=async()=>{await sb.auth.signOut();me=null;rows=[];showGate();msg('Kamu sudah keluar.')};
 $('more').onclick=()=>{shown+=30;draw()};
-drawCats();load();setInterval(load,300000);
+drawCats();
+setInterval(()=>{if(me){load();if(me.is_admin)loadMembers()}},300000);
+if(sb)sb.auth.getSession().then(({data})=>{if(data.session)enter(data.session);else showGate()});
 }
 </script>
 </body>
