@@ -4,12 +4,12 @@
 <meta charset="utf-8">
 <meta name="robots" content="noindex">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Pencari bidding Live2D</title>
+<title>Commission bidding for X</title>
 <meta name="description" content="Daftar bidding commission terbaru dari X untuk Live2D, PNGtuber, dan aset VTuber, plus penyusun query pencarian.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#fff,#160f1a);--ink:light-dark(#1c1420,#f6eef8);--mut:light-dark(#6b5f70,#b3a6b8);--pink:light-dark(#ff4f8b,#ff6b9d);--pk2:light-dark(#ffe1ec,#3a1726);--mint:light-dark(#00a884,#3ddbb2);--line:light-dark(#eadfe6,#33263a);--card:light-dark(#fff7fa,#201627)}
+:root{color-scheme:light dark;--bg:light-dark(#fff,#000);--ink:light-dark(#000,#fff);--mut:light-dark(#5c5c5c,#a3a3a3);--pink:light-dark(#000,#fff);--pk2:light-dark(#ededed,#262626);--mint:light-dark(#000,#fff);--line:light-dark(#dcdcdc,#333);--card:light-dark(#f7f7f7,#0f0f0f)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
@@ -22,7 +22,7 @@ h1,h2{line-height:1.08;margin:0}button,input,select{font:inherit;color:inherit}
 <body>
 
 <style>
-#gate{min-height:100vh;display:grid;place-items:center;background:var(--pink);padding:24px 16px}
+#gate{min-height:100vh;display:grid;place-items:center;background:var(--ink);padding:24px 16px}
 .gbox{background:var(--bg);color:var(--ink);border-radius:24px;padding:28px 24px;width:min(100%,420px);display:grid;gap:14px;box-shadow:0 20px 60px rgba(0,0,0,.18)}
 .gbox h1{font-size:clamp(28px,6vw,34px);font-weight:800}
 .gstep{display:grid;gap:14px}
@@ -35,7 +35,7 @@ h1,h2{line-height:1.08;margin:0}button,input,select{font:inherit;color:inherit}
 .btn:disabled{opacity:.6;cursor:wait}
 </style>
 <section id="gate"><div class="gbox">
-  <h1>Pencari bidding</h1>
+  <h1>Commission bidding for X</h1>
   <form id="fEmail" class="gstep">
     <p>Masukkan email kamu. Kalau sudah disetujui, kami kirim kode angka untuk masuk. Tanpa password.</p>
     <label>Email<input id="gEmail" type="email" autocomplete="email" required placeholder="nama@email.com"></label>
@@ -52,15 +52,15 @@ h1,h2{line-height:1.08;margin:0}button,input,select{font:inherit;color:inherit}
 
 <div id="app" hidden>
 <style>
-header{background:var(--pink);color:#fff}
+header{background:var(--ink);color:var(--bg)}
 header .wrap{padding-block:28px 24px;display:flex;flex-wrap:wrap;gap:12px 24px;align-items:end;justify-content:space-between}
 header h1{font-size:clamp(30px,5vw,48px);font-weight:800}
 header p{margin:6px 0 0;max-width:60ch;opacity:.95}
 .me{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;font-size:14px}
-.btn.light{border-color:#fff;color:#fff}
+.btn.light{border-color:var(--bg);color:var(--bg)}
 </style>
 <header><div class="wrap">
-  <div><h1>Pencari bidding Live2D &amp; PNGtuber</h1>
+  <div><h1>Commission bidding for X</h1>
   <p>Bidding terbaru yang ditemukan bot, dipilah per kategori. Di bawahnya ada penyusun query untuk mencari sendiri di X.</p></div>
   <div class="me"><span id="meEmail"></span><button class="btn light" id="logout" type="button">Keluar</button></div>
 </div></header>
@@ -81,7 +81,7 @@ header p{margin:6px 0 0;max-width:60ch;opacity:.95}
 .tags{display:flex;flex-wrap:wrap;gap:6px}
 .tag{font-size:13px;background:var(--pk2);border-radius:999px;padding:3px 10px}
 .bid .btn{align-self:flex-start;border-color:var(--pink);color:var(--ink)}
-.bid .btn:hover{background:var(--pink);color:#fff}
+.bid .btn:hover{background:var(--ink);color:var(--bg)}
 .note{border:2px dashed var(--line);border-radius:18px;padding:20px;color:var(--mut);margin:0}
 #more{margin-top:14px}
 </style>
@@ -167,7 +167,7 @@ aside{position:relative}
 .len.bad{color:var(--pink);font-weight:600}
 .acts{display:flex;flex-wrap:wrap;gap:8px}
 .btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:10px 18px;border-radius:12px;border:2px solid var(--ink);background:transparent;cursor:pointer;text-decoration:none;font-weight:600;font-size:15px}
-.btn.go{background:var(--pink);border-color:var(--pink);color:#fff;flex:1 1 180px}
+.btn.go{background:var(--ink);border-color:var(--ink);color:var(--bg);flex:1 1 180px}
 .sv{margin-top:20px}
 .sv h2{font-size:15px;color:var(--mut);font-weight:600;margin:0 0 8px}
 .sv ul{list-style:none;margin:0;padding:0;display:grid;gap:6px}
@@ -180,7 +180,7 @@ aside{position:relative}
 .bot h2{font-size:18px;margin:0 0 6px}
 .bot p{font-size:14px;color:var(--mut);margin:0 0 10px}
 .bot label{display:grid;gap:4px;font-size:14px;color:var(--mut);margin-bottom:10px}
-.btn.mint{background:var(--mint);border-color:var(--mint);color:#fff;width:100%}
+.btn.mint{background:var(--ink);border-color:var(--ink);color:var(--bg);width:100%}
 </style>
 <aside><div class="panel">
   <h2 style="font-size:22px;margin-bottom:10px">Query siap pakai</h2>
